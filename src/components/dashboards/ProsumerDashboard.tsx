@@ -171,7 +171,7 @@ const ProsumerDashboard: React.FC<ProsumerDashboardProps> = ({ user, simMode }) 
         isBrokerActive: brokerOverride !== null ? brokerOverride : (user?.isBrokerActive || fetchedUser?.isBrokerActive),
         autoAcceptHighestEnabled: autoAcceptOverride !== null
             ? autoAcceptOverride
-            : (user?.autoAcceptHighestEnabled ?? fetchedUser?.autoAcceptHighestEnabled ?? false),
+            : (fetchedUser?.autoAcceptHighestEnabled ?? user?.autoAcceptHighestEnabled ?? false),
     };
 
     const { data: stats } = useQuery<ProsumerStats>({
@@ -219,6 +219,42 @@ const ProsumerDashboard: React.FC<ProsumerDashboardProps> = ({ user, simMode }) 
         queryFn: () => fetch('/api/grid/governance-public', { credentials: 'include' }).then(res => res.json()),
         refetchInterval: 10000,
     });
+
+    const { data: runtimeMode } = useQuery<{ serverless: boolean }>({
+        queryKey: ['runtime-mode'],
+        queryFn: async () => {
+            const res = await fetch('/api/health');
+            if (!res.ok) throw new Error('Failed to fetch runtime mode');
+            return res.json();
+        },
+        staleTime: Infinity,
+    });
+
+    const { data: autoAcceptPollResult } = useQuery<{ success: boolean } | null>({
+        queryKey: ['autoAcceptHighestPoll', currentUser?._id],
+        queryFn: async () => {
+            const res = await fetch('/api/market/bids/auto-accept-highest', {
+                method: 'POST',
+                credentials: 'include',
+            });
+            if (res.status === 404) return null;
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to auto-accept highest bid');
+            return data;
+        },
+        enabled: runtimeMode?.serverless === true
+            && Boolean(currentUser?.autoAcceptHighestEnabled)
+            && gov?.isAiEnabled !== false,
+        refetchInterval: 60000,
+        retry: false,
+    });
+
+    useEffect(() => {
+        if (!autoAcceptPollResult?.success) return;
+        queryClient.invalidateQueries({ queryKey: ['prosumerOrderBook'] });
+        queryClient.invalidateQueries({ queryKey: ['ledger'] });
+        queryClient.invalidateQueries({ queryKey: ['userStats'] });
+    }, [autoAcceptPollResult, queryClient]);
 
     useEffect(() => {
         if (!socket) return;
@@ -784,7 +820,7 @@ const ProsumerDashboard: React.FC<ProsumerDashboardProps> = ({ user, simMode }) 
                                     <div>
                                         <div className="text-[10px] font-black text-white uppercase">Auto-Accept Highest</div>
                                         <div className="text-[8px] text-muted uppercase tracking-tight mt-0.5">
-                                                {isAiLocked ? 'Locked by Governor' : autoAcceptHighestEnabled ? (liveBuyBids.length > 0 ? 'Server scanning every 2m' : 'Armed • waiting for bids') : 'Disabled'}
+                                                {isAiLocked ? 'Locked by Governor' : autoAcceptHighestEnabled ? (liveBuyBids.length > 0 ? 'Checking every 1m' : 'Armed • waiting for bids') : 'Disabled'}
                                         </div>
                                     </div>
                                     <button

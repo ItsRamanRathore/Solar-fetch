@@ -40,14 +40,17 @@ export class SimulationEngine {
             }
         }, 3000);
 
-        // 2. Auto-Accept Scanner (every 2 minutes)
+        // 2. Auto-Accept Scanner (every minute)
+        runAutoAcceptForEnabledProsumers(this.io).catch((error) => {
+            console.error('[SimulationEngine AutoAccept Error]:', error);
+        });
         const autoAcceptInterval = setInterval(async () => {
             try {
                 await runAutoAcceptForEnabledProsumers(this.io);
             } catch (error) {
                 console.error('[SimulationEngine AutoAccept Error]:', error);
             }
-        }, 120000);
+        }, 60000);
 
         this.intervals.push(gridInterval, autoAcceptInterval);
     }

@@ -154,7 +154,8 @@ app.get('/api/health', (req, res) => {
         env: {
             nodeEnv: process.env.NODE_ENV,
             hasMongoUri: !!process.env.MONGODB_URI
-        }
+        },
+        serverless: isVercel
     });
 });
 

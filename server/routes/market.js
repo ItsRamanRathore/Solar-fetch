@@ -308,6 +308,9 @@ router.post('/bids/auto-accept-highest', requireAuth, async (req, res, next) => 
         if (req.user.status !== 'approved') {
             return res.status(403).json({ error: 'Only approved prosumers can auto-accept bids' });
         }
+        if (!req.user.autoAcceptHighestEnabled) {
+            return res.status(403).json({ error: 'Enable auto-accept from your dashboard first' });
+        }
 
         const result = await processAutoAcceptHighest({
             prosumer: req.user,
