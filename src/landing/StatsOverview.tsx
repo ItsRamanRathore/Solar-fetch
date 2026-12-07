@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 
 const StatsOverview: React.FC<{ id: string }> = ({ id }) => {
     return (
