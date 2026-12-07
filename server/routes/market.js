@@ -50,6 +50,9 @@ router.post('/orders', requireAuth, async (req, res, next) => {
     try {
         const { type, kwh, price } = orderSchema.parse(req.body);
 
+        if (!['consumer', 'prosumer'].includes(req.user.role)) {
+            return res.status(403).json({ error: 'Only consumers and prosumers can place orders' });
+        }
         if (req.user.status === 'pending') {
             return res.status(403).json({ error: 'Your account is pending admin approval. You cannot place orders.' });
         }

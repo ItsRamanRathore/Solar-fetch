@@ -18,7 +18,7 @@ const registerSchema = z.object({
     username: z.string().min(3),
     email: z.string().email(),
     password: z.string().min(6),
-    role: z.enum(['prosumer', 'consumer', 'admin']).optional(),
+    role: z.enum(['prosumer', 'consumer']).optional(),
 });
 
 const loginSchema = z.object({
@@ -49,10 +49,10 @@ router.post('/register', async (req, res) => {
             email,
             password: hashedPassword,
             role: role || 'consumer',
-            status: role === 'admin' ? 'approved' : 'pending',
+            status: 'pending',
             credits: 10000,
             trustScore: 100,
-            isCertified: role === 'admin'
+            isCertified: false
         });
 
         const token = createToken(user._id);
